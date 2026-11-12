@@ -1,12 +1,13 @@
 [Unit]
 Description=Sync Insight Backend (Spring Boot, :18082)
+# Core(sync-insight-tool-core 저장소)가 같은 서버에 있으면 Core 다음에 띄운다. 없어도 Backend는 뜬다.
 After=network-online.target sync-insight-core.service
-Wants=network-online.target sync-insight-core.service
+Wants=network-online.target
 
 [Service]
 User=syncinsight
 Group=syncinsight
-WorkingDirectory=/opt/sync-insight/current/backend
+WorkingDirectory=/opt/sync-insight/backend/current
 # 서버 메모리가 1GB라 힙을 작게 잡는다
 Environment="JAVA_OPTS=-Xms128m -Xmx256m -XX:MaxMetaspaceSize=128m -XX:+UseSerialGC -Dfile.encoding=UTF-8"
 # 외부에 포트를 열지 않고 SSH 터널로만 접근한다
@@ -15,7 +16,7 @@ Environment=SERVER_PORT=18082
 Environment=CORE_BASE_URL=http://127.0.0.1:8010
 # 비밀값·덮어쓸 값은 서버의 이 파일에만 둔다 (저장소 커밋 금지)
 EnvironmentFile=-/etc/sync-insight/backend.env
-ExecStart=/usr/bin/java $JAVA_OPTS -jar /opt/sync-insight/current/backend/app.jar
+ExecStart=/usr/bin/java $JAVA_OPTS -jar /opt/sync-insight/backend/current/app.jar
 SuccessExitStatus=143
 Restart=on-failure
 RestartSec=5
