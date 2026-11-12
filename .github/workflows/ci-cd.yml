@@ -1,0 +1,110 @@
+name: CI/CD
+
+# PR: Backend 빌드·테스트, Core 테스트만 한다.
+# main push / 수동 실행: 위 검증을 통과하면 gradbot-micro-2 서버에 SSH로 배포한다.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend build (Java 17 · Gradle)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: ./gradlew clean build
+        run: ./gradlew clean build --no-daemon
+      - name: bootJar 모으기
+        run: |
+          mkdir -p ../dist/backend
+          cp "$(find build/libs -name '*.jar' ! -name '*-plain.jar')" ../dist/backend/app.jar
+      - uses: actions/upload-artifact@v7
+        with:
+          name: backend
+          path: dist/backend/app.jar
+          retention-days: 7
+
+  core:
+    name: Core test (Python 3.11 · Poetry)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Poetry 설치
+        run: pip install 'poetry==2.1.1' 'poetry-plugin-export==1.9.0'
+      - name: poetry install
+        run: poetry install --extras dev
+      - name: pytest
+        run: poetry run pytest -q
+      - name: 배포용 requirements.txt (poetry.lock 고정 버전, dev 제외)
+        run: poetry export --format requirements.txt --output requirements.txt
+      - name: Core 묶기
+        run: |
+          mkdir -p ../dist
+          tar czf ../dist/core.tgz --exclude '__pycache__' app pyproject.toml poetry.lock requirements.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: core
+          path: dist/core.tgz
+          retention-days: 7
+
+  deploy:
+    name: Deploy to gradbot-micro-2
+    needs: [backend, core]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: deploy
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - name: 릴리스 묶기
+        run: |
+          mkdir -p release/backend release/core
+          cp artifacts/backend/app.jar release/backend/
+          tar xzf artifacts/core/core.tgz -C release/core
+          cp -r deploy release/
+          tar czf release.tgz -C release .
+      - name: SSH 설정
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: 서버에 올리고 배포
+        env:
+          DEPLOY_TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+        run: |
+          SSH="ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 $DEPLOY_TARGET"
+          # 릴리스를 서버 임시 폴더에 풀고 deploy.sh를 root로 실행한다. 임시 폴더는 성공·실패와 상관없이 지운다.
+          $SSH "set -e; d=\$(mktemp -d); trap 'rm -rf \$d' EXIT; tar xzf - -C \$d; sudo bash \$d/deploy/deploy.sh \$d ${GITHUB_SHA::7}" < release.tgz
+      - name: SSH 키 삭제
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

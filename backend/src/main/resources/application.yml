@@ -1,0 +1,14 @@
+server:
+  port: 18082
+
+tool:
+  sample-chatbot:
+    # Basic Echo 샘플(Core :8000)과 포트 충돌 방지 — chatbot Core 기본 포트 8010
+    core-base-url: ${CORE_BASE_URL:http://localhost:8010}
+    core-path: ${SAMPLE_CHATBOT_CORE_PATH:/tools/sample-chatbot/messages}
+
+# 로컬 개발 시 요청·Core 연동 로그 확인용
+logging:
+  level:
+    kr.co.plani.sysncinsight.api.tools.samplechatbot: DEBUG
+    org.springframework.web.servlet.DispatcherServlet: DEBUG

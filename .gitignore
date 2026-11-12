@@ -1,0 +1,17 @@
+# 가이드 4.3 제출 금지 파일
+.gradle/
+build/
+bin/
+out/
+dist/
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+*.log
+.env
+.env.*
+.DS_Store
+.idea/
+*.iml
+.vscode/

@@ -1,0 +1,23 @@
+{
+  "toolCode": "SAMPLE_CHATBOT_TOOL",
+  "toolName": "챗봇 샘플 도구",
+  "toolVersion": "1.0.0",
+  "description": "대화형 챗봇 도구 기본 골격 — 세션 메시지 API (Backend → Core)",
+  "axes": {
+    "frontend": false,
+    "backend": true,
+    "core": true
+  },
+  "backend": {
+    "desiredBasePath": "/api/tools/sample-chatbot",
+    "javaPackage": "kr.co.plani.sysncinsight.api.tools.samplechatbot"
+  },
+  "core": {
+    "modulePath": "app/tools/sample_chatbot",
+    "routerPrefix": "/tools/sample-chatbot"
+  },
+  "environmentVariables": [
+    "CORE_BASE_URL",
+    "SAMPLE_CHATBOT_CORE_PATH"
+  ]
+}
