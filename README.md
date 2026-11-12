@@ -81,7 +81,8 @@ flowchart LR
   - `main` push, 수동 실행(Actions → CI/CD → Run workflow): 통과하면 배포한다.
 - 서버: `gradbot-micro-2` (오라클 도쿄, E2.1.Micro 1GB, Ubuntu 24.04). Core도 같은 서버에 따로 배포된다.
 - 서버 스크립트: [`deploy/deploy.sh`](deploy/deploy.sh)
-  - 처음 실행하면 Java 17, `syncinsight` 서비스 계정, systemd 서비스를 설치한다. 다음부터는 이미 된 단계를 건너뛴다.
+  - 처음 실행하면 2GB 스왑(`/swapfile`), Java 17, `syncinsight` 서비스 계정, systemd 서비스를 설치한다. 다음부터는 이미 된 단계를 건너뛴다.
+  - 1GB 서버를 4명이 같이 쓰므로(VS Code Server 하나가 500MB 넘게 쓴다) 스왑이 없으면 배포 중 메모리가 바닥나 SSH가 끊긴다.
   - `/opt/sync-insight/backend/releases/<시각>-<커밋>`에 설치하고 `/opt/sync-insight/backend/current` 링크를 바꾼 뒤 재시작한다. 최근 릴리스 3개만 남긴다.
   - 헬스체크: `/api/tools/sample-chatbot/messages`가 `"success":true`를 돌려줘야 성공이다. Core가 꺼져 있으면 경고만 남긴다.
 

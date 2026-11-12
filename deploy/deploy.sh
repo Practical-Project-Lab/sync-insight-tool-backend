@@ -6,6 +6,9 @@
 # 처음 실행하면 서버 준비(Java 17·서비스 계정·systemd)까지 한다. 이후에는 이미 된 단계를 건너뛴다.
 # 헬스체크에 실패하면 직전 릴리스로 되돌리고 실패로 끝난다.
 set -euo pipefail
+# Backend·Core 저장소 배포가 동시에 돌면 스왑·apt 설치가 겹치므로 서버에서 한 번에 하나씩 돌린다
+exec 9>/run/lock/sync-insight-deploy.lock
+flock 9
 
 STAGE=$(realpath "$1")
 RELEASE_SHA=${2:-manual}
@@ -16,11 +19,26 @@ KEEP_RELEASES=3
 
 log() { echo "[deploy:backend] $*"; }
 
+# 메모리 1GB 서버를 여러 명이 같이 쓰므로(VS Code Server 등) 스왑이 없으면 apt·JVM 기동 중 메모리가 바닥난다.
+# Core 저장소의 deploy.sh도 같은 /swapfile을 확인한다.
+ensure_swap() {
+  swapon --show=NAME --noheadings | grep -qx /swapfile && return
+  if [[ ! -f /swapfile ]]; then
+    log "2GB 스왑 파일 생성"
+    fallocate -l 2G /swapfile
+    chmod 600 /swapfile
+    mkswap /swapfile >/dev/null
+  fi
+  swapon /swapfile
+  grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+}
+
 setup_server() {
+  ensure_swap
   if ! command -v java >/dev/null || ! command -v curl >/dev/null; then
     log "Java 17 · curl 설치"
-    apt-get update -q
-    DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends openjdk-17-jre-headless curl ca-certificates
+    apt-get -o DPkg::Lock::Timeout=300 update -q
+    DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -y -q --no-install-recommends openjdk-17-jre-headless curl ca-certificates
   fi
   # Core 저장소의 deploy.sh도 같은 계정을 쓴다
   id "$APP_USER" >/dev/null 2>&1 || useradd --system --home-dir /opt/sync-insight --shell /usr/sbin/nologin "$APP_USER"
