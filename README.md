@@ -68,7 +68,7 @@ curl -X POST http://localhost:18082/api/tools/sample-chatbot/messages \
 ```mermaid
 flowchart LR
   A[push / PR] --> B[./gradlew clean build]
-  B --> C{main 브랜치?}
+  B --> C{release 브랜치?}
   C -- 예 --> D[SSH로 app.jar + deploy/ 전송]
   D --> E[deploy.sh: 새 릴리스 설치 · 재시작]
   E --> F{헬스체크}
@@ -77,8 +77,8 @@ flowchart LR
 ```
 
 - 워크플로: [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)
-  - PR: 빌드·테스트만 돈다.
-  - `main` push, 수동 실행(Actions → CI/CD → Run workflow): 통과하면 배포한다.
+  - PR, `main` push: 빌드·테스트만 돈다.
+  - `release` push, `release`에서 수동 실행(Actions → CI/CD → Run workflow → 브랜치 `release`): 통과하면 배포한다. `main`에서 검증한 뒤 `release`로 올리면 배포된다.
 - 서버: `gradbot-micro-2` (오라클 도쿄, E2.1.Micro 1GB, Ubuntu 24.04). Core도 같은 서버에 따로 배포된다.
 - 서버 스크립트: [`deploy/deploy.sh`](deploy/deploy.sh)
   - 처음 실행하면 2GB 스왑(`/swapfile`), Java 17, `syncinsight` 서비스 계정, systemd 서비스를 설치한다. 다음부터는 이미 된 단계를 건너뛴다.
