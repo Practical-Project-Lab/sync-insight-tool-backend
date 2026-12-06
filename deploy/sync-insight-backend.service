@@ -13,7 +13,9 @@ Environment="JAVA_OPTS=-Xms128m -Xmx256m -XX:MaxMetaspaceSize=128m -XX:+UseSeria
 # 외부에 포트를 열지 않고 SSH 터널로만 접근한다
 Environment=SERVER_ADDRESS=127.0.0.1
 Environment=SERVER_PORT=18082
-Environment=CORE_BASE_URL=http://127.0.0.1:8010
+Environment=CORE_BASE_URL=http://127.0.0.1:810
+LoadCredential=core_token:/etc/sync-insight/core-token
+Environment=CORE_TOKEN_FILE=%d/core_token
 # 비밀값·덮어쓸 값은 서버의 이 파일에만 둔다 (저장소 커밋 금지)
 EnvironmentFile=-/etc/sync-insight/backend.env
 ExecStart=/usr/bin/java $JAVA_OPTS -jar /opt/sync-insight/backend/current/app.jar

@@ -1,14 +1,11 @@
 server:
+  address: 127.0.0.1
   port: 18082
 
 tool:
-  sample-chatbot:
-    # Basic Echo 샘플(Core :8000)과 포트 충돌 방지 — chatbot Core 기본 포트 8010
-    core-base-url: ${CORE_BASE_URL:http://localhost:8010}
-    core-path: ${SAMPLE_CHATBOT_CORE_PATH:/tools/sample-chatbot/messages}
-
-# 로컬 개발 시 요청·Core 연동 로그 확인용
-logging:
-  level:
-    kr.co.plani.sysncinsight.api.tools.samplechatbot: DEBUG
-    org.springframework.web.servlet.DispatcherServlet: DEBUG
+  agentmem:
+    core-base-url: ${CORE_BASE_URL:http://127.0.0.1:8010}
+    core-timeout: ${CORE_TIMEOUT:60s}
+    core-token-file: ${CORE_TOKEN_FILE:}
+    jwt-issuer-uri: ${AGENTMEM_JWT_ISSUER_URI:}
+    jwt-audience: ${AGENTMEM_JWT_AUDIENCE:}

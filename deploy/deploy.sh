@@ -35,12 +35,12 @@ ensure_swap() {
 
 setup_server() {
   ensure_swap
+  [[ -s /etc/sync-insight/core-token ]] || { log "Core credential missing; deploy Core first"; return 1; }
   if ! command -v java >/dev/null || ! command -v curl >/dev/null; then
     log "Java 17 · curl 설치"
     apt-get -o DPkg::Lock::Timeout=300 update -q
     DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -y -q --no-install-recommends openjdk-17-jre-headless curl ca-certificates
   fi
-  # Core 저장소의 deploy.sh도 같은 계정을 쓴다
   id "$APP_USER" >/dev/null 2>&1 || useradd --system --home-dir /opt/sync-insight --shell /usr/sbin/nologin "$APP_USER"
   install -d -m 755 /opt/sync-insight "$BASE" "$BASE/releases"
   install -d -m 750 /etc/sync-insight
@@ -51,16 +51,11 @@ setup_server() {
 
 health_check() {
   local deadline=$((SECONDS + 240)) body
-  until body=$(curl -fsS -X POST http://127.0.0.1:18082/api/tools/sample-chatbot/messages \
-      -H 'Content-Type: application/json' -d '{"message":"배포 헬스체크"}' 2>/dev/null) \
-      && grep -q '"success":true' <<<"$body"; do
+  until body=$(curl --max-time 2 -fsS http://127.0.0.1:18082/health 2>/dev/null) \
+      && grep -q '"status":"UP"' <<<"$body"; do
     ((SECONDS < deadline)) || { log "헬스체크 실패: ${body:-응답 없음}"; return 1; }
     sleep 5
   done
-  # Core가 꺼져 있으면 Backend는 "[Backend] ..." 안내 응답을 준다. Backend 배포 자체는 성공으로 본다.
-  if grep -q '\[Backend\]' <<<"$body"; then
-    log "경고: Backend는 정상이지만 Core(:8010)에 연결되지 않음"
-  fi
   log "Backend 정상: $body"
 }
 

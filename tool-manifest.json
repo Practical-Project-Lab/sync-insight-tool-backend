@@ -1,23 +1,31 @@
 {
-  "toolCode": "SAMPLE_CHATBOT_TOOL",
-  "toolName": "챗봇 샘플 도구",
+  "toolCode": "AGENTMEM_TOOL",
+  "toolName": "프로젝트 작업 이력",
   "toolVersion": "1.0.0",
-  "description": "대화형 챗봇 도구 기본 골격 — 세션 메시지 API (Backend → Core)",
+  "description": "프로젝트의 작업 에피소드와 결정 근거를 검색하는 도구",
   "axes": {
     "frontend": false,
     "backend": true,
     "core": true
   },
   "backend": {
-    "desiredBasePath": "/api/tools/sample-chatbot",
-    "javaPackage": "kr.co.plani.sysncinsight.api.tools.samplechatbot"
+    "desiredBasePath": "/api/tools/agentmem/v1",
+    "javaPackage": "kr.co.plani.sysncinsight.api.tools.agentmem"
   },
   "core": {
-    "modulePath": "app/tools/sample_chatbot",
-    "routerPrefix": "/tools/sample-chatbot"
+    "modulePath": "app/routers/memory.py",
+    "routerPrefix": "/v1"
   },
   "environmentVariables": [
     "CORE_BASE_URL",
-    "SAMPLE_CHATBOT_CORE_PATH"
+    "CORE_TIMEOUT",
+    "CORE_TOKEN_FILE",
+    "AGENTMEM_JWT_ISSUER_URI",
+    "AGENTMEM_JWT_AUDIENCE",
+    "AGENTMEM_CONFIG",
+    "AGENTMEM_DATA_DIR",
+    "AGENTMEM_ENABLE_LLM",
+    "AGENTMEM_API_KEYS_FILE",
+    "AGENTMEM_FORCE_MODEL"
   ]
 }
